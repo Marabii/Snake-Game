@@ -131,21 +131,73 @@ impl Snake {
             } else if d_a_b_col.abs() >= COLUMN_COUNT as f32 - 1.0
                 && d_a_b_row.abs() < ROW_COUNT as f32 - 1.0
             {
-                draw_rectangle(
-                    b.col as f32 * col_w,
-                    (a.row as f32 + t * d_a_b_row) * row_h,
-                    col_w,
-                    row_h,
-                    LIME,
-                );
+                if b.col > a.col {
+                    draw_rectangle(
+                        -col_w * t,
+                        (a.row as f32 + t * d_a_b_row) * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+
+                    draw_rectangle(
+                        b.col as f32 * col_w + (1.0 - t) * col_w,
+                        (a.row as f32 + t * d_a_b_row) * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+                } else {
+                    draw_rectangle(
+                        a.col as f32 * col_w + t * col_w,
+                        (a.row as f32 + t * d_a_b_row) * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+
+                    draw_rectangle(
+                        b.col as f32 * col_w - (1.0 - t) * col_w,
+                        (a.row as f32 + t * d_a_b_row) * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+                }
             } else {
-                draw_rectangle(
-                    (a.col as f32 + t * d_a_b_col) * col_w,
-                    b.row as f32 * row_h,
-                    col_w,
-                    row_h,
-                    LIME,
-                );
+                if b.row > a.row {
+                    draw_rectangle(
+                        (a.col as f32 + t * d_a_b_col) * col_w,
+                        -row_h * t,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+
+                    draw_rectangle(
+                        (a.col as f32 + t * d_a_b_col) * col_w,
+                        b.row as f32 * row_h + (1.0 - t) * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+                } else {
+                    draw_rectangle(
+                        (a.col as f32 + t * d_a_b_col) * col_w,
+                        a.row as f32 * row_h + t * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+
+                    draw_rectangle(
+                        (a.col as f32 + t * d_a_b_col) * col_w,
+                        b.row as f32 * row_h - (1.0 - t) * row_h,
+                        col_w,
+                        row_h,
+                        LIME,
+                    );
+                }
             }
         }
     }
