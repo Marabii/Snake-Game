@@ -1,11 +1,13 @@
 use std::collections::HashSet;
 use std::hash::{BuildHasher, Hasher};
+use std::time::Duration;
 use std::{cmp, hash::RandomState, time::Instant};
 
 use macroquad::prelude::*;
 
 const COLUMN_COUNT: usize = 11;
 const ROW_COUNT: usize = 8;
+const GAME_TICK_IN_MS: u64 = 500;
 
 fn window_conf() -> Conf {
     Conf {
@@ -68,6 +70,9 @@ impl Point {
 
 struct Snake {
     body: Vec<Point>,
+    old_positions: Vec<Point>,
+    new_frame_time: Instant, // When a single snake body part should arrive at its correct place.
+    old_time_frame: Instant,
 }
 
 impl Snake {
@@ -80,18 +85,68 @@ impl Snake {
         body.push(snake_head);
         body.push(snake_tail);
 
-        Self { body }
+        let old_positions = body.clone();
+
+        Self {
+            body,
+            new_frame_time: Instant::now(),
+            old_positions,
+            old_time_frame: Instant::now(),
+        }
     }
 
     fn render_snake(&self, row_h: f32, col_w: f32) {
-        for snake_body_part in &self.body {
+        let curr_time = Instant::now();
+        let t = (curr_time - self.old_time_frame).as_millis() as f32 / GAME_TICK_IN_MS as f32;
+
+        if self.body.len() > self.old_positions.len() {
+            let tail = self.body.first().unwrap();
+
             draw_rectangle(
-                snake_body_part.col as f32 * col_w,
-                snake_body_part.row as f32 * row_h,
+                tail.col as f32 * col_w,
+                tail.row as f32 * row_h,
                 col_w,
                 row_h,
                 LIME,
             );
+        }
+
+        for i in 0..self.old_positions.len() {
+            let a = &self.old_positions[i];
+            let b = &self.body[i + self.body.len() - self.old_positions.len()];
+
+            let d_a_b_col = b.col as f32 - a.col as f32;
+            let d_a_b_row = b.row as f32 - a.row as f32;
+
+            if d_a_b_col.abs() < COLUMN_COUNT as f32 - 1.0
+                && d_a_b_row.abs() < ROW_COUNT as f32 - 1.0
+            {
+                draw_rectangle(
+                    (a.col as f32 + t * d_a_b_col) * col_w,
+                    (a.row as f32 + t * d_a_b_row) * row_h,
+                    col_w,
+                    row_h,
+                    LIME,
+                );
+            } else if d_a_b_col.abs() >= COLUMN_COUNT as f32 - 1.0
+                && d_a_b_row.abs() < ROW_COUNT as f32 - 1.0
+            {
+                draw_rectangle(
+                    b.col as f32 * col_w,
+                    (a.row as f32 + t * d_a_b_row) * row_h,
+                    col_w,
+                    row_h,
+                    LIME,
+                );
+            } else {
+                draw_rectangle(
+                    (a.col as f32 + t * d_a_b_col) * col_w,
+                    b.row as f32 * row_h,
+                    col_w,
+                    row_h,
+                    LIME,
+                );
+            }
         }
     }
 
@@ -117,6 +172,10 @@ impl Snake {
     }
 
     fn change_positions(&mut self, new_positions: Vec<Point>) {
+        self.old_time_frame = Instant::now();
+        self.new_frame_time = Instant::now() + Duration::from_millis(GAME_TICK_IN_MS);
+        let old_positions = std::mem::take(&mut self.body);
+        self.old_positions = old_positions;
         self.body = new_positions;
     }
 
@@ -299,7 +358,7 @@ async fn main() {
 
             let duration = instant.elapsed();
 
-            if duration.as_millis() > 500 {
+            if duration.as_millis() > GAME_TICK_IN_MS as u128 {
                 instant = Instant::now();
                 game.update_state();
             }
